@@ -1,0 +1,13 @@
+{
+  "files": {
+    "main.css": "/travel-journal-app/static/css/main.493678e9.css",
+    "main.js": "/travel-journal-app/static/js/main.f658ff35.js",
+    "index.html": "/travel-journal-app/index.html",
+    "main.493678e9.css.map": "/travel-journal-app/static/css/main.493678e9.css.map",
+    "main.f658ff35.js.map": "/travel-journal-app/static/js/main.f658ff35.js.map"
+  },
+  "entrypoints": [
+    "static/css/main.493678e9.css",
+    "static/js/main.f658ff35.js"
+  ]
+}
