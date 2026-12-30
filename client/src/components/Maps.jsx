@@ -28,7 +28,7 @@ const useLeafletMap = (containerRef, center, zoom) => {
 };
 
 // Click the map to drop a pin.
-export const LocationPicker = ({ value, onChange }) => {
+export const LocationPicker = ({ value, onChange, zoomTo }) => {
   const containerRef = useRef(null);
   const mapRef = useLeafletMap(
     containerRef,
@@ -51,6 +51,11 @@ export const LocationPicker = ({ value, onChange }) => {
     const marker = L.circleMarker([value.lat, value.lng], PIN).addTo(mapRef.current);
     return () => marker.remove();
   }, [mapRef, value]);
+
+  // Move to a place chosen from the search results.
+  useEffect(() => {
+    if (zoomTo) mapRef.current.setView([zoomTo.lat, zoomTo.lng], 13);
+  }, [mapRef, zoomTo]);
 
   return <div className="map map-small" ref={containerRef} />;
 };

@@ -2,6 +2,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AuthContext } from "../authContext";
 import axios from "../axios";
+import { clearAllDrafts } from "../drafts";
 
 const UserMenu = () => {
   const navigate = useNavigate();
@@ -30,6 +31,7 @@ const UserMenu = () => {
     } catch (err) {
       console.error("Logout failed:", err);
     }
+    clearAllDrafts();
     dispatch({ type: "LOGOUT" });
     navigate("/");
   };

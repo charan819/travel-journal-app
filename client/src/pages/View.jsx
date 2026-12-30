@@ -26,6 +26,7 @@ const Entry = ({ entry, onChange }) => {
     if (!window.confirm("Delete this entry? This cannot be undone.")) return;
     try {
       await axios.delete(`/entries/${entry._id}`);
+      localStorage.removeItem(`draft:${entry.author}:${entry._id}`);
       navigate("/");
     } catch (err) {
       console.error("Error deleting entry:", err);

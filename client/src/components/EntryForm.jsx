@@ -1,4 +1,7 @@
-import { useState } from "react";
+import { useCallback, useContext, useState } from "react";
+import { AuthContext } from "../authContext";
+import { useDraft } from "../drafts";
+import PlaceSearch from "./PlaceSearch";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPlus, faXmark } from "@fortawesome/free-solid-svg-icons";
 import uploadImage from "../uploadImage";
@@ -27,15 +30,26 @@ const Photo = ({ src, onRemove }) => (
 
 // Shared by the Create and Edit pages.
 const EntryForm = ({ entry = {}, submitLabel, onSave }) => {
-  const [info, setInfo] = useState({
+  const { user } = useContext(AuthContext);
+  const saved = {
     title: entry.title || "",
     location: entry.location || "",
     date: entry.date || "",
     text: entry.text || "",
-  });
-  const [tags, setTags] = useState((entry.tags || []).join(", "));
-  const [coords, setCoords] = useState(entry.coords || null);
-  const [showMap, setShowMap] = useState(Boolean(entry.coords));
+    tags: (entry.tags || []).join(", "),
+    coords: entry.coords || null,
+  };
+  const [draft, setDraft, { restored, clearDraft, discardDraft }] = useDraft(
+    `draft:${user._id}:${entry._id || "new"}`,
+    saved
+  );
+  const { tags, coords, ...info } = draft;
+  const [showMap, setShowMap] = useState(Boolean(coords));
+  const [target, setTarget] = useState(null);
+  const setCoords = useCallback(
+    (value) => setDraft((prev) => ({ ...prev, coords: value })),
+    [setDraft]
+  );
   const [kept, setKept] = useState(entry.photos || []);
   const [files, setFiles] = useState([]);
   const [error, setError] = useState("");
@@ -43,7 +57,7 @@ const EntryForm = ({ entry = {}, submitLabel, onSave }) => {
   const previews = usePreviews(files);
 
   const handleChange = (e) => {
-    setInfo((prev) => ({ ...prev, [e.target.id]: e.target.value }));
+    setDraft((prev) => ({ ...prev, [e.target.id]: e.target.value }));
   };
 
   const handleFiles = (e) => {
@@ -70,6 +84,7 @@ const EntryForm = ({ entry = {}, submitLabel, onSave }) => {
         coords,
         photos: [...kept, ...uploaded],
       });
+      clearDraft();
     } catch (err) {
       console.error("Saving the entry failed:", err);
       setError(err.response?.data?.message || "Could not save the entry");
@@ -79,6 +94,14 @@ const EntryForm = ({ entry = {}, submitLabel, onSave }) => {
 
   return (
     <form className="panel form" onSubmit={handleSubmit}>
+      {restored && (
+        <p className="draft" role="status">
+          Your unsaved writing is back. Photos need adding again.{" "}
+          <button type="button" className="chip" onClick={discardDraft}>
+            Discard it
+          </button>
+        </p>
+      )}
       <label htmlFor="title">Title</label>
       <input id="title" value={info.title} onChange={handleChange} placeholder="A morning in Kyoto" required />
 
@@ -97,7 +120,7 @@ const EntryForm = ({ entry = {}, submitLabel, onSave }) => {
       <textarea id="text" rows="8" value={info.text} onChange={handleChange} required />
 
       <label htmlFor="tags">Tags (separate with commas)</label>
-      <input id="tags" value={tags} onChange={(e) => setTags(e.target.value)} placeholder="food, temples" />
+      <input id="tags" value={tags} onChange={handleChange} placeholder="food, temples" />
 
       <label>Photos (up to {MAX_PHOTOS})</label>
       <div className="thumbs">
@@ -118,8 +141,15 @@ const EntryForm = ({ entry = {}, submitLabel, onSave }) => {
       <label>Map pin (optional)</label>
       {showMap ? (
         <>
-          <p className="hint">Zoom in, then click the place.</p>
-          <LocationPicker value={coords} onChange={setCoords} />
+          <PlaceSearch
+            initial={info.location}
+            onPick={(point) => {
+              setCoords(point);
+              setTarget(point);
+            }}
+          />
+          <p className="hint">Or zoom in and click the place.</p>
+          <LocationPicker value={coords} onChange={setCoords} zoomTo={target} />
           <button
             type="button"
             className="btn ghost"
