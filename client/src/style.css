@@ -184,3 +184,6 @@ button:disabled { opacity: 0.6; cursor: default; }
 .results { display: flex; flex-direction: column; gap: 4px; list-style: none; }
 .results button { width: 100%; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; text-align: left; }
 .results button:hover { background: #f1e9f7; }
+
+/* Leaflet resets image widths inside markers, which stretched photo pins. */
+.map .leaflet-marker-pane .photo-pin img { width: 100% !important; height: 100%; max-width: 100% !important; }

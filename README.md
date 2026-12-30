@@ -1,45 +1,89 @@
-# 🌍 Travel Journal MERN App
+# Reminisce, a travel journal
 
-A full-stack travel journaling application built with the MERN stack (MongoDB, Express.js, React.js, Node.js). Users can register, log in, upload photos, and create journal entries with location, date, and rich descriptions.
+Keep your trips with photos, tags and map pins, then replay them as a journey.
 
-##  Features
+**Live demo:** https://charan819.github.io/travel-journal-app/ (the free server sleeps, so the first visit can take about a minute). Create any account to try it.
 
-- User registration & login (with profile pictures)
-- JWT-based authentication
-- Create and view personal travel journal entries
-- Upload multiple images per entry (via Cloudinary)
-- Search through journal entries by title, date, or location
-- Protected routes (only logged-in users can access main features)
+![Home page with trip cards, search and favorites](docs/screenshots/home.png)
 
-## Tech Stack
+The screenshots use made-up trips with drawn pictures.
 
-- **Frontend**: React.js, Axios, React Router DOM
-- **Backend**: Node.js, Express.js, Mongoose
-- **Database**: MongoDB Atlas
-- **Image Storage**: Cloudinary
-- **Authentication**: JWT, bcrypt
+## Features
 
----
+- **Trips:** add, edit and delete, with up to 3 photos, tags and favorites
+- **Journey map:** photo pins numbered by date, a dashed route and **Play journey**
+- **Place search:** find a town to drop its pin, or click the map
+- **Timeline:** trips by year, with counts of trips, places and photos
+- **PDF book:** all trips or favorites, saved from the print window
+- **Drafts:** unsaved writing comes back after a refresh
+- **Profile:** change photo, username or password
+- Phone layout
 
-## Getting Started Locally
+| Journey map | Timeline | Phone |
+|---|---|---|
+| ![Map with photo pins and a route](docs/screenshots/map.png) | ![Timeline with trip counts](docs/screenshots/timeline.png) | ![Phone layout](docs/screenshots/phone.png) |
 
-### 1. Clone the repository
+## How it works
 
-git clone https://github.com/charan819/tarvel-journal-app.git then cd tarvel-journal-app
+```
+React (GitHub Pages) -> Express API (Render) -> MongoDB Atlas
+          |
+          +-> Cloudinary (photos)
+```
 
-Backend Setup : cd backend, npm install
+## Design decisions
 
-Create a .env file in backend with:
+| Problem | Decision |
+|---|---|
+| Anyone could read, change or delete any entry | Every entry request needs a login and checks the owner |
+| The server trusted the author sent by the browser | The author comes from the login session |
+| Passwords could be guessed without limit | 10 failed tries, then a 15 minute wait |
+| Writing was lost when saving failed | Drafts are kept in the browser until the trip is saved |
+| The site and the API are on different domains | A `Secure`, `SameSite=None`, partitioned cookie in production |
+| Refreshing a page on GitHub Pages gave a 404 | The app is also published as `404.html` |
 
-MONGO=your_mongo_connection_string, JWT=your_jwt_secret, PORT=5500
+## Known limits
 
-Start the server : node index.js
+- Login may fail in browsers that block cross-site cookies, such as Safari
+- Anyone can sign up
+- Photos are not private: anyone with a photo's link can open it
+- No password reset by email
+- No automated tests in the repository yet
 
+## Run it
 
-Frontend Setup : cd ../client then npm install
+You need [Node.js](https://nodejs.org), a MongoDB database and a free [Cloudinary](https://cloudinary.com) account with an unsigned upload preset named `upload`.
 
-Create a .env file in client with:
+`backend/.env`
 
-REACT_APP_CLOUDINARY_CLOUD_NAME=your_cloudinary_cloud_name
+```
+MONGO=your_mongodb_connection_string
+JWT=a_long_random_secret
+PORT=5500
+```
 
-Start the React app: npm start then visit http://localhost:3000
+`client/.env`
+
+```
+REACT_APP_CLOUDINARY_CLOUD_NAME=your_cloud_name
+```
+
+```bash
+cd backend && npm install && npm start    # API on port 5500
+cd client && npm install && npm start     # app on http://localhost:3000, in a second terminal
+```
+
+## Deploy
+
+- **API:** in Render, choose **New, Blueprint** and pick the repository ([`render.yaml`](render.yaml)). Add Render's outbound addresses to the Atlas IP access list.
+- **Site:** build `client` with `PUBLIC_URL` and `REACT_APP_API_URL` set, copy `index.html` to `404.html`, and push the `build` folder to the `gh-pages` branch.
+
+## Built with
+
+React, React Router, Leaflet with OpenStreetMap, Node.js, Express, Mongoose, JWT, Cloudinary.
+
+This version was built with the help of an AI coding assistant (Claude Code).
+
+## History
+
+This started in April 2025 as a basic MERN app for creating and viewing journal entries, kept in this repository's history.
