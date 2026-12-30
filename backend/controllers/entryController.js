@@ -1,17 +1,49 @@
 import Entry from "../models/Entry.js";
 import User from "../models/User.js";
+import { createError } from "../utils/error.js";
+
+const EDITABLE_FIELDS = [
+  "title",
+  "location",
+  "date",
+  "text",
+  "photos",
+  "tags",
+  "favorite",
+  "coords",
+];
+
+// Only these fields may come from the client; author comes from the session.
+const pickEditable = (body = {}) =>
+  Object.fromEntries(
+    EDITABLE_FIELDS.filter((key) => body[key] !== undefined).map((key) => [
+      key,
+      body[key],
+    ])
+  );
+
+const findOwnEntry = async (req) => {
+  const entry = await Entry.findById(req.params.id);
+  if (!entry) throw createError(404, "Entry not found");
+  if (String(entry.author) !== req.user.id)
+    throw createError(403, "This entry belongs to someone else");
+  return entry;
+};
 
 export const createEntry = async (req, res, next) => {
-  const newEntry = new Entry(req.body);
   try {
-    const savedEntry = await newEntry.save();
-    try {
-      const user = await User.findById(savedEntry.author);
-      user.entries.push(savedEntry._id);
-      await user.save();
-    } catch (err) {
-      next(err);
-    }
+    // Check first, so that no ownerless entry is ever saved.
+    if (!(await User.exists({ _id: req.user.id })))
+      return next(createError(404, "User not found!"));
+
+    const savedEntry = await Entry.create({
+      ...pickEditable(req.body),
+      author: req.user.id,
+    });
+    await User.updateOne(
+      { _id: req.user.id },
+      { $push: { entries: savedEntry._id } }
+    );
     res.status(200).json(savedEntry);
   } catch (err) {
     next(err);
@@ -20,12 +52,9 @@ export const createEntry = async (req, res, next) => {
 
 export const updateEntry = async (req, res, next) => {
   try {
-    const entry = await Entry.findByIdAndUpdate(
-      req.params.id,
-      { $set: req.body },
-      { new: true }
-    );
-    res.status(200).json(entry);
+    const entry = await findOwnEntry(req);
+    entry.set(pickEditable(req.body));
+    res.status(200).json(await entry.save());
   } catch (err) {
     next(err);
   }
@@ -33,16 +62,12 @@ export const updateEntry = async (req, res, next) => {
 
 export const deleteEntry = async (req, res, next) => {
   try {
-    await Entry.findByIdAndDelete(req.params.id);
-    try {
-      await User.findOneAndUpdate(
-        { entries: req.params.id },
-        { $pull: { entries: req.params.id } },
-        { new: true }
-      );
-    } catch (err) {
-      next(err);
-    }
+    const entry = await findOwnEntry(req);
+    await entry.deleteOne();
+    await User.updateOne(
+      { _id: entry.author },
+      { $pull: { entries: entry._id } }
+    );
     res.status(200).json("The entry has been deleted");
   } catch (err) {
     next(err);
@@ -50,9 +75,11 @@ export const deleteEntry = async (req, res, next) => {
 };
 
 export const getEntries = async (req, res, next) => {
-  const userId = req.params.userId;
   try {
-    const entries = await Entry.find({ author: userId });
+    if (req.params.userId !== req.user.id)
+      return next(createError(403, "You can only view your own entries"));
+
+    const entries = await Entry.find({ author: req.user.id });
     res.status(200).json(entries);
   } catch (err) {
     next(err);
@@ -61,8 +88,7 @@ export const getEntries = async (req, res, next) => {
 
 export const getEntry = async (req, res, next) => {
   try {
-    const entry = await Entry.findById(req.params.id);
-    res.status(200).json(entry);
+    res.status(200).json(await findOwnEntry(req));
   } catch (err) {
     next(err);
   }

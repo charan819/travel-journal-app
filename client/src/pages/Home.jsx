@@ -1,66 +1,78 @@
-import React, { useContext, useState } from "react";
-import Navbar from "../components/Navbar";
-import "../styles/home.css";
+import { useContext, useState } from "react";
+import { Link } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faMagnifyingGlass } from "@fortawesome/free-solid-svg-icons";
-import useFetch from "../useFetch";
+import { faMagnifyingGlass, faStar } from "@fortawesome/free-solid-svg-icons";
+import Navbar from "../components/Navbar";
 import Card from "../components/Card";
+import useFetch from "../useFetch";
 import { AuthContext } from "../authContext";
+
+const KEYS = ["title", "location", "date", "text"];
 
 const Home = () => {
   const [query, setQuery] = useState("");
+  const [onlyFavorites, setOnlyFavorites] = useState(false);
   const { user } = useContext(AuthContext);
+  const { data, setData, loading, error } = useFetch(`/entries/author/${user._id}`);
 
-  const { data, loading } = useFetch(`/entries/author/${user._id}`);
+  const needle = query.trim().toLowerCase();
+  const shown = data
+    .filter((item) => !onlyFavorites || item.favorite)
+    .filter(
+      (item) =>
+        KEYS.some((key) => item[key]?.toLowerCase().includes(needle)) ||
+        item.tags?.some((tag) => tag.includes(needle))
+    )
+    .sort((a, b) => b.date.localeCompare(a.date));
 
-  const keys = ["title", "location", "date"];
-
-  const search = (data) => {
-    return data.filter((item) =>
-      keys.some(
-        (key) =>
-          item[key]?.toLowerCase().includes(query.toLowerCase())
-      )
-    );
-  };
+  const replace = (updated) =>
+    setData((prev) => prev.map((item) => (item._id === updated._id ? updated : item)));
 
   return (
-    <div>
+    <>
       <Navbar />
-      <div className="search">
-        <div className="searchBar">
-          <h2>Explore</h2>
-          <div className="searchInput">
-            <input
-              type="text"
-              placeholder="Search places or dates"
-              onChange={(e) => setQuery(e.target.value)}
-            />
-            <FontAwesomeIcon className="icon" icon={faMagnifyingGlass} />
-          </div>
+      <header className="hero">
+        <h1>Explore</h1>
+        <div className="search">
+          <FontAwesomeIcon icon={faMagnifyingGlass} />
+          <input
+            type="search"
+            aria-label="Search"
+            placeholder="Search places, dates or tags"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
         </div>
-      </div>
+        <button
+          type="button"
+          className={onlyFavorites ? "chip active" : "chip"}
+          aria-pressed={onlyFavorites}
+          onClick={() => setOnlyFavorites(!onlyFavorites)}
+        >
+          <FontAwesomeIcon icon={faStar} /> Favorites only
+        </button>
+      </header>
 
-      <div className="searchedPosts">
+      <main className="page">
         {loading ? (
-          <div style={{ color: "var(--dark)" }}>Loading...</div>
+          <p className="note">Loading...</p>
+        ) : error ? (
+          <p className="error" role="alert">{error}</p>
+        ) : !data.length ? (
+          <p className="note">
+            No trips yet. <Link to="/create">Add your first one</Link>
+          </p>
+        ) : !shown.length ? (
+          <p className="note">Nothing matches.</p>
         ) : (
-          <>
-            {search(data)?.map((item, i) => (
-              <Card
-                key={item._id || i}
-                _id={item._id}
-                photos={item.photos}
-                title={item.title}
-                date={item.date}
-                location={item.location}
-                text={item.text}
-              />
+          <div className="grid">
+            {shown.map((item) => (
+              <Card key={item._id} entry={item} onChange={replace} onTag={setQuery} />
             ))}
-          </>
+          </div>
         )}
-      </div>
-    </div>
+      </main>
+    </>
   );
 };
 

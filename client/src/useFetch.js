@@ -1,32 +1,39 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import axios from "./axios"; // Use centralized Axios instance with baseURL + withCredentials
 
 const useFetch = (url) => {
   const [data, setData] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const res = await axios.get(url); // Backend base URL handled
-      setData(res.data);
-    } catch (err) {
-      setError(err.response?.data || "Something went wrong");
-    }
-    setLoading(false);
-  };
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    fetchData();
-    // eslint-disable-next-line
-  }, [url]);
+    let stale = false;
+    setLoading(true);
+    setError(null);
+    setData([]);
 
-  const reFetch = () => {
-    fetchData();
-  };
+    axios
+      .get(url) // Backend base URL handled
+      .then((res) => {
+        if (!stale) setData(res.data);
+      })
+      .catch((err) => {
+        if (!stale)
+          setError(err.response?.data?.message || "Something went wrong");
+      })
+      .finally(() => {
+        if (!stale) setLoading(false);
+      });
 
-  return { data, loading, error, reFetch };
+    return () => {
+      stale = true;
+    };
+  }, [url, attempt]);
+
+  const reFetch = useCallback(() => setAttempt((n) => n + 1), []);
+
+  return { data, setData, loading, error, reFetch };
 };
 
 export default useFetch;

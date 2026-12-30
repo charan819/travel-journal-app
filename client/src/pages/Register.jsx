@@ -1,70 +1,54 @@
 import React, { useState } from "react";
 import Navbar from "../components/Navbar";
-import "../styles/register.css";
 import { faPlusCircle } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "../axios";
+import uploadImage from "../uploadImage";
+import usePreviews from "../usePreviews";
 
 
 function Register() {
   const navigate = useNavigate();
-  const [file, setFile] = useState("");
+  const [files, setFiles] = useState([]);
+  const [preview] = usePreviews(files);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   const [info, setInfo] = useState({});
 
   const handleChange = (e) => {
     setInfo((prev) => ({ ...prev, [e.target.id]: e.target.value }));
   };
 
-  const handleClick = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
+    setBusy(true);
 
     try {
-      let profileUrl = "";
+      const profilePicture = files[0] ? await uploadImage(files[0]) : "";
 
-      if (file) {
-        const data = new FormData();
-        data.append("file", file);
-        data.append("upload_preset", "upload");
-
-        const cloudName = process.env.REACT_APP_CLOUDINARY_CLOUD_NAME;
-        const uploadRes = await axios.post(
-            `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
-          data
-        );
-
-        profileUrl = uploadRes.data.url;
-      }
-
-      const newUser = {
-        ...info,
-        profilePicture: profileUrl || "",
-      };
-
-      await axios.post("/users/register", newUser);
+      await axios.post("/users/register", { ...info, profilePicture });
       navigate("/login");
     } catch (err) {
       console.error("Registration error:", err);
+      setError(err.response?.data?.message || "Registration failed");
+      setBusy(false);
     }
   };
 
   return (
-    <div className="register">
+    <>
       <Navbar />
-      <div className="registerCard">
-        <div className="center">
+      <main className="page auth">
+        <div className="panel">
           <h1>Join Us</h1>
 
-          <form>
-            <div className="image">
+          <form className="form" onSubmit={handleSubmit}>
+            <div className="avatar">
               <img
-                src={
-                  file
-                    ? URL.createObjectURL(file)
-                    : "https://icon-library.com/images/no-image-icon/no-image-icon-0.jpg"
-                }
+                src={preview || "/logo192.png"}
                 alt=""
-                height="100px"
               />
 
               <div className="txt_field_img">
@@ -75,7 +59,8 @@ function Register() {
                 <input
                   type="file"
                   id="file"
-                  onChange={(e) => setFile(e.target.files[0])}
+                  accept="image/*"
+                  onChange={(e) => setFiles(Array.from(e.target.files))}
                   style={{ display: "none" }}
                 />
               </div>
@@ -111,20 +96,20 @@ function Register() {
               </div>
             </div>
 
-            <div className="login_button">
-              <button className="button" onClick={handleClick}>
+            {error && <p className="error" role="alert">{error}</p>}
+
+            <button className="btn" type="submit" disabled={busy}>
                 Register
               </button>
-            </div>
-            <div className="signup_link">
+            <div className="switch">
               <p>
                 Already Registered? <Link to="/login">Login</Link>
               </p>
             </div>
           </form>
         </div>
-      </div>
-    </div>
+      </main>
+    </>
   );
 }
 

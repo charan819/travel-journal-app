@@ -1,6 +1,5 @@
 import React, { useContext, useState } from "react";
 import Navbar from "../components/Navbar";
-import "../styles/login.css";
 import axios from "../axios"; // Using centralized axios config
 import { useNavigate, Link } from "react-router-dom";
 import { AuthContext } from "../authContext";
@@ -10,6 +9,7 @@ function Login() {
     username: "",
     password: "",
   });
+  const [error, setError] = useState("");
 
   const { dispatch } = useContext(AuthContext);
   const navigate = useNavigate();
@@ -21,8 +21,9 @@ function Login() {
     }));
   };
 
-  const handleClick = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
     dispatch({ type: "LOGIN_START" });
 
     try {
@@ -33,21 +34,20 @@ function Login() {
       });
       navigate("/");
     } catch (err) {
-      dispatch({
-        type: "LOGIN_FAILURE",
-        payload:
-          err.response?.data || "An error occurred while logging in",
-      });
+      const message =
+        err.response?.data?.message || "An error occurred while logging in";
+      setError(message);
+      dispatch({ type: "LOGIN_FAILURE", payload: message });
     }
   };
 
   return (
-    <div className="login">
+    <>
       <Navbar />
-      <div className="loginCard">
-        <div className="center">
+      <main className="page auth">
+        <div className="panel">
           <h1>Welcome Back!</h1>
-          <form>
+          <form className="form" onSubmit={handleSubmit}>
             <div className="txt_field">
               <input
                 type="text"
@@ -55,6 +55,7 @@ function Login() {
                 id="username"
                 onChange={handleChange}
                 className="lInput"
+                required
               />
             </div>
             <div className="txt_field">
@@ -64,22 +65,22 @@ function Login() {
                 id="password"
                 onChange={handleChange}
                 className="lInput"
+                required
               />
             </div>
-            <div className="login_button">
-              <button className="button" onClick={handleClick}>
+            {error && <p className="error" role="alert">{error}</p>}
+            <button className="btn" type="submit">
                 Login
               </button>
-            </div>
-            <div className="signup_link">
+            <div className="switch">
               <p>
                 Not registered? <Link to="/register">Register</Link>
               </p>
             </div>
           </form>
         </div>
-      </div>
-    </div>
+      </main>
+    </>
   );
 }
 

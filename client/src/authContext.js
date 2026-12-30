@@ -28,6 +28,8 @@ const AuthReducer = (state, action) => {
         loading: false,
         error: action.payload,
       };
+    case "UPDATE_USER":
+      return { ...state, user: action.payload };
     case "LOGOUT":
       return {
         user: null,
@@ -45,6 +47,12 @@ export const AuthContextProvider = ({ children }) => {
   useEffect(() => {
     localStorage.setItem("user", JSON.stringify(state.user));
   }, [state.user]);
+
+  useEffect(() => {
+    const logout = () => dispatch({ type: "LOGOUT" });
+    window.addEventListener("unauthorized", logout);
+    return () => window.removeEventListener("unauthorized", logout);
+  }, []);
 
   return (
     <AuthContext.Provider

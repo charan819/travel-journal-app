@@ -6,8 +6,11 @@ import {
   updateEntry,
   getEntry,
 } from "../controllers/entryController.js";
+import { verifyToken } from "../utils/verifyToken.js";
 
 const router = express.Router();
+
+router.use(verifyToken);
 
 router.post("/", createEntry);
 router.put("/:id", updateEntry);
