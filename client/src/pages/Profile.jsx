@@ -52,7 +52,7 @@ const Profile = () => {
           <h1>Profile settings</h1>
           <form className="form" onSubmit={handleSubmit}>
             <div className="avatar">
-              <img src={preview || picture || "/logo192.png"} alt="" />
+              <img src={preview || picture || `${process.env.PUBLIC_URL}/logo192.png`} alt="" />
               <label htmlFor="file" className="chip">Change photo</label>
               <input
                 id="file"

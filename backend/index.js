@@ -18,6 +18,9 @@ mongoose.connection.on("disconnected", () => {
   console.log("mongoDB disconnected!");
 });
 
+// Hosts put a proxy in front; without this every visitor shares one address.
+if (process.env.NODE_ENV === "production") app.set("trust proxy", 1);
+
 //middlewares
 app.use(helmet());
 app.use(cors({

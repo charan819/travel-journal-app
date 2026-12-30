@@ -6,11 +6,16 @@ import jwt from "jsonwebtoken";
 
 const SESSION_MS = 7 * 24 * 60 * 60 * 1000;
 
-const cookieOptions = () => ({
-  httpOnly: true,
-  sameSite: "lax",
-  secure: process.env.NODE_ENV === "production",
-});
+// CROSS_SITE is for a client hosted on another site, such as GitHub Pages.
+const cookieOptions = () => {
+  const crossSite = process.env.CROSS_SITE === "true";
+  return {
+    httpOnly: true,
+    sameSite: crossSite ? "none" : "lax",
+    secure: crossSite || process.env.NODE_ENV === "production",
+    partitioned: crossSite,
+  };
+};
 
 // Rejects query objects such as { "$ne": null } as well as missing fields.
 const isFilledString = (value) =>

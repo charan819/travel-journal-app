@@ -31,7 +31,7 @@ Backend Setup : cd backend, npm install
 
 Create a .env file in backend with:
 
-MONGO_URL=your_mongo_connection_string && JWT_SECRET=your_jwt_secret && PORT= port_nuumber
+MONGO=your_mongo_connection_string, JWT=your_jwt_secret, PORT=5500
 
 Start the server : node index.js
 
@@ -40,6 +40,6 @@ Frontend Setup : cd ../client then npm install
 
 Create a .env file in client with:
 
-REACT_APP_CLOUD_NAME=your_cloudinary_cloud_name
+REACT_APP_CLOUDINARY_CLOUD_NAME=your_cloudinary_cloud_name
 
 Start the React app: npm start then visit http://localhost:3000

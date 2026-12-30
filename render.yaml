@@ -1,0 +1,23 @@
+# Render blueprint for the API. The client is on GitHub Pages.
+services:
+  - type: web
+    name: travel-journal-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: MONGO
+        sync: false
+      - key: JWT
+        generateValue: true
+      - key: CLIENT_ORIGIN
+        value: https://charan819.github.io
+      - key: CROSS_SITE
+        value: "true"
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"

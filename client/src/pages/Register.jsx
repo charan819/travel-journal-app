@@ -47,7 +47,7 @@ function Register() {
           <form className="form" onSubmit={handleSubmit}>
             <div className="avatar">
               <img
-                src={preview || "/logo192.png"}
+                src={preview || `${process.env.PUBLIC_URL}/logo192.png`}
                 alt=""
               />
 

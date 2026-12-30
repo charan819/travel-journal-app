@@ -129,10 +129,10 @@ export const EntriesMap = ({ entries, focus, route = false, className = "map-lar
         const card = element("div", "trip-card");
         if (entry.photos?.[0]) card.append(photo(entry.photos[0], "trip-photo"));
         const link = element("a", "", "Read the story");
-        link.href = `/view/${entry._id}`;
+        link.href = `${process.env.PUBLIC_URL}/view/${entry._id}`;
         link.addEventListener("click", (e) => {
           e.preventDefault();
-          navigate(link.getAttribute("href"));
+          navigate(`/view/${entry._id}`);
         });
         card.append(
           element("strong", "", entry.title),
